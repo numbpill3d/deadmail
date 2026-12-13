@@ -1,0 +1,689 @@
+<!doctype html>
+<!--
+  COLDMAIL // deadletter office  —  numbpilled / voidrane template
+  lane: y2k / old-web  ·  archetype: 1999-2001 free webmail account (Hotmail / Outlook Express), built in nested HTML tables w/ flat win2000 chrome
+  STORE-AGNOSTIC single-file template. offline. no cdn. no webfonts. responsive to phone width.
+  ========================================================================
+  TODO(buyer): edit the CFG object below. your links live as EMAILS in the inbox.
+    - CFG.mail[]  : each entry is a message. set folder/from/subject/date and url. url:"#" => bounces (dead).
+    - CFG.folders : the left-hand folder column (categories). unread counts auto-compute.
+    - CFG.badges / CFG.ring / CFG.ticker / CFG.mailAt / CFG.mailDot : furniture.
+    search this file for TODO(buyer) to find every spot you should touch.
+  nothing here posts anywhere. "compose" writes to your own browser (localStorage) only.
+  ========================================================================
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COLDMAIL :: inbox (0 new)</title>
+</head>
+<body>
+<!-- style lives in <body> on purpose: survives content-only artifact wrapping -->
+<style>
+/* ============ COLDMAIL flat chrome. no gradients. no glow. no rounded cards. ============ */
+:root{
+  --chrome:#c3c3c3; --chrome-lt:#ffffff; --chrome-dk:#848484; --chrome-dkr:#5c5c5c;
+  --title:#2f4e7a; --title-dk:#243c5e; --title-ink:#f2f2ea;
+  --paper:#efe9da; --paper2:#e4ddca; --paper-dk:#d6cdb4;
+  --ink:#1b1b1b; --dim:#555047;
+  --red:#8c1616; --grn:#2b6b2b; --amber:#9a6a00;
+  --link:#19378c; --vlink:#5a1a7a;
+  --desk:#54606e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--desk);
+  /* tiled 1-bit dither desktop — data-uri, NOT a gradient, NOT a canvas field */
+  background-image:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAMElEQVR4nGP4z8Dwn4GBgYGJgYGBgYmBgYGJgQEM/zMwMPxnYGBgYGBgYmBgAABZbQX1r0m3DgAAAABJRU5ErkJggg==");
+  color:var(--ink);
+  font-family:"MS Sans Serif",Tahoma,Geneva,Verdana,sans-serif;
+  font-size:13px; line-height:1.35;
+  padding:10px;
+}
+a{color:var(--link)} a:visited{color:var(--vlink)}
+a:hover{color:var(--red)}
+
+/* --- generic win2000 bevels --- */
+.out{border:2px solid; border-color:var(--chrome-lt) var(--chrome-dkr) var(--chrome-dkr) var(--chrome-lt);}
+.in{border:2px solid; border-color:var(--chrome-dkr) var(--chrome-lt) var(--chrome-lt) var(--chrome-dkr);}
+.ridge{border:3px ridge var(--chrome);}
+.btn{
+  font:bold 12px "MS Sans Serif",Tahoma,sans-serif; background:var(--chrome); color:#111;
+  border:2px solid; border-color:var(--chrome-lt) var(--chrome-dkr) var(--chrome-dkr) var(--chrome-lt);
+  padding:2px 9px; cursor:pointer; white-space:nowrap;
+}
+.btn:active{border-color:var(--chrome-dkr) var(--chrome-lt) var(--chrome-lt) var(--chrome-dkr); padding:3px 8px 1px 10px;}
+.btn:disabled{color:#888; cursor:default;}
+
+/* --- the browser/app window --- */
+#app{ width:980px; max-width:100%; margin:0 auto; background:var(--chrome); }
+.winbar{ background:var(--title); color:var(--title-ink); padding:3px 5px; display:flex; align-items:center; gap:6px; }
+.winbar b{ font-size:13px; letter-spacing:.3px; }
+.winbar .spc{ flat:1; flex:1; }
+.winbar .wbtn{ width:17px; height:15px; line-height:12px; text-align:center; font:bold 11px Tahoma; }
+/* crude flat browser toolbar */
+.toolbar{ display:flex; align-items:center; gap:4px; padding:4px 5px; background:var(--chrome); border-bottom:1px solid var(--chrome-dk); }
+.addr{ flex:1; min-width:60px; }
+.addr input{ width:100%; font:12px "Courier New",monospace; padding:2px 4px; background:#fff; border:2px solid; border-color:var(--chrome-dkr) var(--chrome-lt) var(--chrome-lt) var(--chrome-dkr); color:#333; }
+
+/* ====== masthead band (COLDMAIL logo + account strip) — deliberately NOT centered cap-serif ====== */
+.brandband{ background:var(--title); border-bottom:3px ridge var(--chrome); padding:6px 8px 7px; display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+.logo-svg{ display:block; }
+.acctstrip{ color:#cdd8ea; font:11px "Courier New",monospace; flex:1; min-width:140px; }
+.acctstrip b{ color:#fff; }
+.acctstrip .you{ color:#ffd9d9; }
+.freebadge{ transform:rotate(-4deg); background:#d9c320; color:#3a2f00; font:bold 10px Tahoma; padding:2px 5px; border:2px solid #7a6a00; align-self:center; }
+
+/* ====== main 2-pane: folders | mail ====== */
+.panes{ display:flex; gap:0; background:var(--chrome); padding:6px; align-items:stretch; }
+.folders{ width:168px; flex:0 0 168px; background:var(--paper); }
+.foldhd{ background:var(--chrome); border-bottom:1px solid var(--chrome-dk); padding:3px 6px; font:bold 11px Tahoma; color:#333; }
+ul.foldlist{ list-style:none; margin:0; padding:3px; }
+ul.foldlist li{ margin:0; }
+.fold{ display:flex; align-items:center; gap:5px; padding:2px 4px; cursor:pointer; color:#222; font-size:12px; border:1px solid transparent; }
+.fold:hover{ background:var(--paper-dk); }
+.fold.on{ background:var(--title); color:#fff; border-color:var(--title-dk); }
+.fold.on .cnt{ color:#ffe3a0; }
+.fold .nm{ flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fold .cnt{ color:var(--red); font-weight:bold; font-size:11px; }
+.fold.on .ico rect{ } /* icons keep their own fill */
+.ico{ flex:0 0 auto; }
+/* a folder shoved crooked on purpose */
+.fold.skew{ transform:rotate(-1.5deg) translateX(3px); }
+
+.mailwrap{ flex:1; min-width:0; background:var(--paper); margin-left:6px; display:flex; flex-direction:column; }
+.mailhd{ background:var(--chrome); border-bottom:1px solid var(--chrome-dk); padding:3px 6px; font:bold 11px Tahoma; color:#333; display:flex; align-items:center; gap:8px; }
+.mailhd .where{ color:var(--title-dk); }
+.mailhd .spc{ flex:1; }
+
+/* message list is a real TABLE (that's how webmail was built) */
+table.msgs{ width:100%; border-collapse:collapse; font-size:12px; table-layout:fixed; }
+table.msgs th{ background:var(--paper-dk); border:1px solid var(--chrome-dk); border-top:none; text-align:left; padding:2px 5px; font:bold 11px Tahoma; color:#3a352a; }
+table.msgs td{ border-bottom:1px solid var(--paper-dk); padding:3px 5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; cursor:pointer; }
+table.msgs tr:nth-child(even) td{ background:var(--paper2); }
+table.msgs tr:hover td{ background:#fff7df; }
+table.msgs tr.sel td{ background:#d6e2ff; }
+.col-dot{ width:16px; text-align:center; }
+.col-from{ width:150px; } .col-date{ width:92px; color:var(--dim); } .col-size{ width:52px; text-align:right; color:var(--dim); }
+.unread td{ font-weight:bold; }
+.dot{ display:inline-block; width:8px; height:8px; background:var(--red); border:1px solid #4a0a0a; }
+.dot.read{ background:transparent; border-color:var(--chrome-dk); }
+.flag-daemon{ color:var(--red); font:bold 11px Tahoma; }
+.emptybox{ padding:22px 10px; color:var(--dim); font-style:italic; text-align:center; }
+
+/* reading pane */
+.reader{ background:var(--paper); margin:6px; border:2px solid; border-color:var(--chrome-dkr) var(--chrome-lt) var(--chrome-lt) var(--chrome-dkr); }
+.rdhd{ background:var(--paper-dk); border-bottom:2px solid var(--chrome-dk); padding:6px 9px; font-size:12px; }
+.rdhd .subj{ font:bold 15px Georgia,"Times New Roman",serif; color:#201a12; display:block; margin-bottom:3px; }
+.rdhd dl{ margin:0; display:grid; grid-template-columns:auto 1fr; gap:0 8px; font:11px "Courier New",monospace; color:#403a30; }
+.rdhd dt{ color:var(--dim); } .rdhd dd{ margin:0; }
+.rdbody{ padding:11px 13px; font:14px/1.6 Georgia,"Times New Roman",serif; color:#231d14; }
+.rdbody p{ margin:0 0 10px; }
+.rdbody .quoted{ border-left:3px solid var(--chrome-dk); padding-left:9px; color:#5a5346; font-size:13px; }
+.rdbody .attn{ color:var(--red); font-weight:bold; }
+.rdactions{ padding:7px 10px; border-top:1px solid var(--chrome-dk); display:flex; gap:6px; flex-wrap:wrap; background:var(--chrome); }
+.rd-open{ display:inline-block; background:#fffbe8; border:2px solid; border-color:var(--chrome-lt) var(--chrome-dkr) var(--chrome-dkr) var(--chrome-lt); padding:4px 10px; font:bold 13px Tahoma; color:var(--link); text-decoration:none; }
+.rd-open:hover{ background:#fff; color:var(--red); }
+.daemonface{ float:right; margin:0 0 6px 10px; border:2px solid var(--chrome-dkr); background:#1a0d0d; image-rendering:pixelated; image-rendering:crisp-edges; width:72px; height:72px; }
+
+/* compose modal */
+#scrim{ display:none; position:fixed; inset:0; background:rgba(28,34,44,.55); z-index:900; }
+#compose{ display:none; position:fixed; z-index:901; width:430px; max-width:94vw; left:50%; top:54px; transform:translateX(-50%); background:var(--chrome); }
+#compose .cbody{ padding:8px; }
+#compose label{ display:block; font:11px Tahoma; color:#333; margin:5px 0 1px; }
+#compose input,#compose textarea{ width:100%; font:13px "Courier New",monospace; padding:3px 5px; background:#fff; border:2px solid; border-color:var(--chrome-dkr) var(--chrome-lt) var(--chrome-lt) var(--chrome-dkr); color:#222; }
+#compose input[readonly]{ background:var(--paper-dk); color:#555; }
+#compose textarea{ height:88px; resize:vertical; font-family:Georgia,serif; }
+.ccount{ font:10px Tahoma; color:var(--dim); text-align:right; }
+.cbar{ padding:6px 8px; border-top:1px solid var(--chrome-dk); display:flex; gap:6px; align-items:center; }
+
+/* status + furniture rail */
+.statusbar{ display:flex; align-items:center; gap:6px; padding:2px 5px; background:var(--chrome); border-top:2px solid var(--chrome-lt); font:11px Tahoma; color:#333; }
+.statusbar .seg{ padding:1px 6px; }
+.statusbar marquee,.statusbar .tick{ flex:1; min-width:40px; }
+.led{ display:inline-block; width:8px; height:8px; background:var(--grn); border:1px solid #113a11; }
+.led.off{ background:#7a2a2a; border-color:#2a0a0a; }
+
+/* bottom furniture: webring / badges / counter / etc. laid in a crooked table */
+.base{ margin:8px auto 4px; width:980px; max-width:100%; }
+.furn{ background:var(--paper); padding:8px; }
+.furnrow{ display:flex; flex-wrap:wrap; gap:10px; align-items:flex-start; }
+.fbox{ background:var(--paper2); padding:6px 8px; font-size:12px; }
+.fbox h4{ margin:0 0 5px; font:bold 11px Tahoma; color:#3a352a; border-bottom:1px solid var(--chrome-dk); padding-bottom:2px; }
+.odo{ font:bold 16px "Courier New",monospace; letter-spacing:2px; background:#0d0d0d; color:#d64a2a; padding:2px 6px; display:inline-block; border:2px solid; border-color:var(--chrome-dkr) var(--chrome-lt) var(--chrome-lt) var(--chrome-dkr); }
+.ringbtns{ display:flex; gap:4px; margin-top:4px; }
+.badges{ display:flex; flex-wrap:wrap; gap:4px; max-width:360px; }
+.badge{ width:88px; height:31px; border:1px solid #000; display:flex; align-items:center; justify-content:center; text-align:center; font:9px Tahoma; line-height:1.05; color:#fff; cursor:pointer; overflow:hidden; padding:1px; }
+.blink{ animation:bl 1.1s steps(1) infinite; }
+@keyframes bl{ 50%{ opacity:.25 } }
+.hazard{ background:repeating-linear-gradient(45deg,#111 0 10px,#d9c320 10px 20px); color:#fff; text-align:center; font:bold 11px Tahoma; padding:3px; text-shadow:1px 1px 0 #000; }
+.tinynote{ transform:rotate(2deg); background:#fff8c4; border:1px solid #b8a73a; padding:4px 6px; font:11px "Comic Sans MS",Tahoma; color:#4a3; box-shadow:1px 1px 0 rgba(0,0,0,.3); }
+.footline{ text-align:center; font:11px "Courier New",monospace; color:#2a3240; padding:6px; }
+.footline a{ color:#1a2a66; }
+
+/* intro ding gate */
+#gate{ position:fixed; inset:0; z-index:950; background:var(--desk); display:flex; align-items:center; justify-content:center; }
+#gate .card{ background:var(--chrome); padding:0 0 10px; width:340px; max-width:92vw; text-align:center; }
+#gate .card p{ font-size:12px; color:#333; padding:0 14px; }
+
+/* phone */
+@media (max-width:720px){
+  body{ padding:4px; font-size:14px; }
+  #app{ width:100%; }
+  .panes{ flex-direction:column; padding:4px; }
+  .folders{ width:100%; flex:none; }
+  ul.foldlist{ display:flex; flex-wrap:wrap; }
+  ul.foldlist li{ flex:1 1 46%; }
+  .fold.skew{ transform:none; }
+  .mailwrap{ margin-left:0; margin-top:6px; }
+  .col-from{ width:92px; } .col-date{ display:none; } th.col-date{ display:none; } .col-size{ display:none; } th.col-size{ display:none; }
+  .base{ width:100%; }
+  .daemonface{ width:60px; height:60px; }
+}
+@media (prefers-reduced-motion:reduce){ .blink{ animation:none } }
+</style>
+
+<!-- ======== DING GATE (muted audio is opt-in; splash is one click, skippable) ======== -->
+<div id="gate" role="dialog" aria-label="open mailbox">
+  <div class="card out">
+    <div class="winbar"><b>COLDMAIL</b><span class="spc" style="flex:1"></span><span class="wbtn in">x</span></div>
+    <p style="padding-top:12px"><b>you have (0) new messages.</b><br>you have more old ones than you remember sending.</p>
+    <p style="color:#777;font-style:italic">the account still logs in. nobody told it to stop.</p>
+    <div style="display:flex;gap:8px;justify-content:center;padding:4px 14px">
+      <button class="btn" id="enterSound">open w/ sound</button>
+      <button class="btn" id="enterQuiet">open quietly</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= THE WINDOW ======================= -->
+<div id="app" class="out">
+  <div class="winbar">
+    <b>COLDMAIL</b> <span style="font:11px Tahoma;color:#bcd">&mdash; Microsoft Internet Explorer</span>
+    <span class="spc" style="flex:1"></span>
+    <span class="wbtn in">_</span><span class="wbtn in">&#9633;</span><span class="wbtn in">x</span>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn" id="tbBack">&#8592; Back</button>
+    <button class="btn" disabled>Fwd &#8594;</button>
+    <button class="btn" id="tbReload">Reload</button>
+    <span class="addr in"><input id="addr" value="http://www.coldmail.com/cgi-bin/inbox.cgi?u=you" spellcheck="false"></span>
+    <button class="btn" id="tbGo">Go</button>
+  </div>
+
+  <div class="brandband">
+    <!-- hand-set SVG wordmark: skewed two-ink COLDMAIL + pixel envelope. NOT centered cap-serif. -->
+    <svg class="logo-svg" width="236" height="46" viewBox="0 0 236 46" aria-label="COLDMAIL" role="img">
+      <!-- pixel envelope (explicit fills; crispEdges) -->
+      <g shape-rendering="crispEdges">
+        <rect x="2" y="12" width="40" height="26" fill="#efe9da" stroke="#1b1b1b" stroke-width="2"/>
+        <path d="M3 13 L22 28 L41 13" fill="none" stroke="#1b1b1b" stroke-width="2"/>
+        <rect x="2" y="12" width="40" height="3" fill="#8c1616"/>
+      </g>
+      <text x="52" y="30" transform="skewX(-9)" font-family="Impact,Haettenschweiler,sans-serif"
+            font-size="30" fill="#ffffff" letter-spacing="0.5">COLD</text>
+      <text x="150" y="38" transform="skewX(-9)" font-family="Impact,Haettenschweiler,sans-serif"
+            font-size="30" fill="#ffb0b0" letter-spacing="0.5">MAIL</text>
+      <text x="54" y="42" font-family="'Courier New',monospace" font-size="9" fill="#9fb3d6">free web-mail since 1998 (discontinued)</text>
+    </svg>
+    <div class="acctstrip">
+      logged in as <b class="you">x_nobody_x@coldmail.com</b><br>
+      quota: <b>4096 KB</b> used / 2 KB free &nbsp;·&nbsp; <span style="color:#ffb0b0">mailbox nearly full of years</span>
+    </div>
+    <span class="freebadge">it's FREE!*</span>
+  </div>
+
+  <div class="panes">
+    <!-- FOLDER COLUMN -->
+    <div class="folders in">
+      <div class="foldhd">Folders</div>
+      <ul class="foldlist" id="foldlist"><!-- js --></ul>
+      <div style="padding:5px 6px 7px">
+        <button class="btn" id="btnCompose" style="width:100%">&#9993; Compose</button>
+      </div>
+    </div>
+
+    <!-- MAIL COLUMN -->
+    <div class="mailwrap in">
+      <div class="mailhd">
+        <span class="where" id="whereLbl">Inbox</span>
+        <span class="spc"></span>
+        <span id="foldSub" style="color:#6a6355;font-weight:normal;font-size:11px"></span>
+      </div>
+      <div id="listHost" style="overflow:auto"><!-- table js --></div>
+      <div class="reader out" id="reader"><!-- reading pane js --></div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span class="seg in"><span class="led off" id="connLed"></span> offline</span>
+    <marquee class="tick" id="tick" scrollamount="3" behavior="scroll" direction="left">loading status&hellip;</marquee>
+    <span class="seg in" id="clk">--:--</span>
+    <span class="seg in">Zone: Dead</span>
+  </div>
+</div>
+
+<!-- ======================= BOTTOM FURNITURE ======================= -->
+<div class="base out">
+  <div class="brandband" style="padding:4px 8px"><span style="color:#cdd8ea;font:11px 'Courier New',monospace">// outbox furniture &mdash; the stuff that still runs after everyone left</span></div>
+  <div class="furn">
+    <div class="furnrow">
+
+      <div class="fbox out" style="flex:0 0 auto">
+        <h4>mail received</h4>
+        <span class="odo" id="odo">0000000</span>
+        <div style="font-size:10px;color:var(--dim);margin-top:3px">since the counter cgi last worked (1999)</div>
+        <div style="margin-top:6px" class="tinynote">last-updated: a while ago.<br>don't email me, i won't get it.</div>
+      </div>
+
+      <div class="fbox out">
+        <h4>chain mail ring</h4>
+        <div style="max-width:210px">part of the <b>FORWARD THIS OR ELSE</b> webring &mdash; letters that never stop circulating.</div>
+        <div class="ringbtns">
+          <button class="btn" id="ringPrev">&#8592; prev</button>
+          <button class="btn" id="ringRand">?? random</button>
+          <button class="btn" id="ringNext">next &#8594;</button>
+        </div>
+        <div id="ringNow" style="font:11px 'Courier New',monospace;color:var(--dim);margin-top:4px"></div>
+      </div>
+
+      <div class="fbox out">
+        <h4>signature banners</h4>
+        <div class="badges" id="badges"><!-- js --></div>
+      </div>
+
+      <div class="fbox out" style="flex:0 0 auto">
+        <h4>reach me (i won't answer)</h4>
+        <div style="font:12px 'Courier New',monospace">
+          <span id="mailTxt">you [at] example [dot] com</span><br>
+          <button class="btn" id="copyMail" style="margin-top:5px">copy address</button>
+        </div>
+        <div style="margin-top:6px;font-size:11px;color:var(--dim)">best viewed in Netscape 4 @ 800&times;600, mail checked never.</div>
+      </div>
+
+    </div>
+    <div class="hazard" style="margin-top:8px">&#9888; THIS MAILBOX IS UNDER CONSTRUCTION &mdash; HAS BEEN SINCE 2001 &mdash; &#9888;</div>
+  </div>
+  <div class="footline">
+    COLDMAIL&trade; is a dead service. this page is a template. &nbsp;|&nbsp;
+    <a href="#top" id="toTop">[ scroll up ]</a> &nbsp;|&nbsp; built in a notepad, left running.
+  </div>
+</div>
+
+<!-- compose window -->
+<div id="scrim"></div>
+<div id="compose" class="out" role="dialog" aria-label="compose message">
+  <div class="winbar"><b>&#9993; New Message</b><span class="spc" style="flex:1"></span><span class="wbtn in" id="cClose" style="cursor:pointer">x</span></div>
+  <form class="cbody" id="cForm" autocomplete="off">
+    <label>To:</label>
+    <input id="cTo" value="MAILER-DAEMON@coldmail.com" readonly>
+    <label>From: (your name)</label>
+    <input id="cFrom" maxlength="40" placeholder="who's writing?">
+    <label>Subject:</label>
+    <input id="cSubj" maxlength="60" placeholder="re: (nothing)">
+    <label>Message:</label>
+    <textarea id="cMsg" maxlength="500" placeholder="say it into the void. it goes to the daemon. the daemon always writes back."></textarea>
+    <div class="ccount"><span id="cCount">0</span>/500</div>
+  </form>
+  <div class="cbar">
+    <button class="btn" id="cSend"><b>Send</b></button>
+    <button class="btn" id="cCancel">Cancel</button>
+    <span style="font:10px Tahoma;color:var(--dim);flex:1;text-align:right">goes to your browser only. and the daemon.</span>
+  </div>
+</div>
+
+<script>
+/* ===================================================================
+   COLDMAIL engine — folders, message list, reader, compose→daemon bounce
+   =================================================================== */
+(function(){
+"use strict";
+var LS="coldmail_v1";
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]);});};
+var $=function(s,r){return (r||document).querySelector(s);};
+var ce=function(t){return document.createElement(t);};
+var rm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+/* ---------------- CONFIG — TODO(buyer): this is your whole site ---------------- */
+var CFG = {
+  mailAt:"you", mailDot:"example.com",   // TODO(buyer): your contact, split so bots can't grab it
+  ticker:[
+    "you have (0) new messages.","the daemon is the only one who writes.","do not reply. it will not arrive.",
+    "quota exceeded: mailbox full of old years.","forward this to 10 ghosts or nothing happens anyway."
+  ],
+  ring:["the oubliette","mausoleum.net","a page that 404s politely","dead-diarists ring","nobody's homepage","return to sender"],
+  badges:[  // 88x31 signature banners. TODO(buyer): wire url to real links.
+    {t:"COLDMAIL",   bg:"#2f4e7a", fg:"#fff",  blink:false, url:"#"},
+    {t:"NO NEW MAIL",bg:"#8c1616", fg:"#ffd",  blink:true,  url:"#"},
+    {t:"best viewed in the dark", bg:"#111", fg:"#9f9", blink:false, url:"#"},
+    {t:"this site mourns", bg:"#e4ddca", fg:"#4a2", blink:false, url:"#"},
+    {t:"Y2K ready (we lied)", bg:"#d9c320", fg:"#3a2f00", blink:true, url:"#"},
+    {t:"sign my guestbook*", bg:"#5a1a7a", fg:"#fdf", blink:false, url:"#"}
+  ],
+  // FOLDERS: the left column. id must be unique. 'kind' sorts icons/labels.
+  folders:[
+    {id:"inbox",   name:"Inbox",        kind:"in"},
+    {id:"links",   name:"the links",    kind:"link"},   // TODO(buyer): rename to your category
+    {id:"works",   name:"my works",     kind:"link"},   // TODO(buyer): rename
+    {id:"dead",    name:"Dead Letters", kind:"dead"},
+    {id:"sent",    name:"Sent",         kind:"sent"},
+    {id:"trash",   name:"Deleted",      kind:"trash"}
+  ],
+  // MAIL: each entry is a message. url:"#" => dead, bounces. set folder to a folder id above.
+  // body supports \n for paragraphs and simple [attn]...[/attn] for red emphasis.
+  mail:[
+    {id:"m1",folder:"inbox",from:"MAILER-DAEMON",daemon:true,subj:"Returned mail: user unknown",date:"1999.12.31",size:3,unread:true,url:null,
+      body:"This is the COLDMAIL postmaster.\n\nYour message could not be delivered to one or more recipients. The address you tried no longer belongs to anyone.\n\n[attn]--- The following addresses had permanent fatal errors ---[/attn]\n<everyone>\n\nReason: they stopped checking. Reason: the forwarding expired. Reason: grief, probably."},
+    {id:"m2",folder:"inbox",from:"the ring",subj:"FWD: FWD: FWD: do not break the chain",date:"2001.06.04",size:7,unread:true,url:"#",
+      body:"send this letter to 10 people in the next 10 minutes or nothing will change and you'll just be tired.\n\n(there's a link in here somewhere. the chain insists.)\n\n[openlabel]follow the chain[/openlabel]"},
+    {id:"m3",folder:"links",from:"you, probably",subj:"the good links (open these)",date:"2002.02.14",size:5,unread:false,url:"#",
+      body:"the ones worth keeping. i filed them here so i wouldn't lose them.\n\ni lost them anyway. these are the copies.\n\n[openlabel]open the link[/openlabel]"},
+    {id:"m4",folder:"links",from:"you, probably",subj:"a page i can't stop going back to",date:"2002.03.01",size:4,unread:true,url:"#",
+      body:"you know the one. you'll know when you open it.\n\n[openlabel]go there[/openlabel]"},
+    {id:"m5",folder:"works",from:"the archive",subj:"things i made before i quit",date:"2001.09.09",size:11,unread:false,url:"#",
+      body:"attached: everything i finished. it's a shorter list than i wanted.\n\nopen it anyway. somebody should.\n\n[openlabel]open attachment[/openlabel]"},
+    {id:"m6",folder:"works",from:"the archive",subj:"the one i never finished",date:"2003.01.20",size:2,unread:false,url:"#",
+      body:"this one's still open in another window somewhere. it has been for twenty years.\n\n[openlabel]see what's left[/openlabel]"},
+    {id:"m7",folder:"dead",from:"MAILER-DAEMON",daemon:true,subj:"Delivery failure: mailbox full",date:"2004.11.02",size:3,unread:false,url:null,
+      body:"The recipient's mailbox is full.\n\nIt has been full since 2004. It is full of the same message, resent, by someone who hoped the address still worked.\n\n[attn]Mail not delivered. Mail never deleted either.[/attn]"},
+    {id:"m8",folder:"dead",from:"MAILER-DAEMON",daemon:true,subj:"Loop detected: message to self",date:"2005.05.05",size:1,unread:false,url:null,
+      body:"A mail loop was detected. You wrote to yourself and yourself wrote back and it never stopped.\n\nwe cut the loop. we kept a copy. we always keep a copy."}
+  ]
+};
+
+/* ---------------- state ---------------- */
+var SEED = CFG.mail.map(function(m){return Object.assign({sys:true},m);});  // in-mem source of truth
+var store = { sent:[], received: null };
+try{ var raw=localStorage.getItem(LS); if(raw){ var o=JSON.parse(raw); store.sent=o.sent||[]; store.received=(typeof o.received==="number")?o.received:null; } }catch(e){}
+if(store.received===null) store.received = 52133;  // seeded hit counter (odometer)
+var cur = "inbox", selId = null;
+var readSet = {};  // id -> true once opened this session (persisted)
+try{ var rs=localStorage.getItem(LS+"_read"); if(rs) readSet=JSON.parse(rs)||{}; }catch(e){}
+
+function save(){ try{ localStorage.setItem(LS, JSON.stringify({sent:store.sent, received:store.received})); }catch(e){} }
+function saveRead(){ try{ localStorage.setItem(LS+"_read", JSON.stringify(readSet)); }catch(e){} }
+
+/* all messages = seeded + user-sent (sent live in Sent + their daemon bounces live in Dead Letters) */
+function allMail(){
+  var out = SEED.slice();
+  store.sent.forEach(function(s){ out.push(s); });
+  return out;
+}
+function folderMail(fid){
+  return allMail().filter(function(m){return m.folder===fid && !m.trashed;});
+}
+function isUnread(m){ return m.unread && !readSet[m.id]; }
+function unreadCount(fid){ return folderMail(fid).filter(isUnread).length; }
+
+/* ---------------- icons (inline svg pixel, explicit fills) ---------------- */
+function icon(kind){
+  var c={in:"#d9c320",link:"#2b6b2b",dead:"#8c1616",sent:"#2f4e7a",trash:"#555",link2:"#2b6b2b"}[kind]||"#777";
+  // tiny folder glyph
+  return '<svg class="ico" width="15" height="12" viewBox="0 0 15 12" shape-rendering="crispEdges" aria-hidden="true">'
+    +'<rect x="0" y="2" width="6" height="2" fill="'+c+'"/>'
+    +'<rect x="0" y="3" width="14" height="8" fill="'+c+'"/>'
+    +'<rect x="1" y="4" width="12" height="6" fill="#efe9da"/>'
+    +(kind==="dead"?'<rect x="5" y="5" width="4" height="4" fill="#8c1616"/>':'')
+    +(kind==="sent"?'<rect x="3" y="6" width="8" height="2" fill="#2f4e7a"/>':'')
+    +'</svg>';
+}
+
+/* ---------------- render folders ---------------- */
+function renderFolders(){
+  var ul=$("#foldlist"); ul.innerHTML="";
+  CFG.folders.forEach(function(f,i){
+    var li=ce("li");
+    var n=unreadCount(f.id);
+    li.innerHTML='<div class="fold'+(f.id===cur?' on':'')+(i===3?' skew':'')+'" data-f="'+f.id+'">'
+      +icon(f.kind)+'<span class="nm">'+esc(f.name)+'</span>'
+      +(n>0?'<span class="cnt">('+n+')</span>':'')+'</div>';
+    ul.appendChild(li);
+  });
+  Array.prototype.forEach.call(ul.querySelectorAll(".fold"),function(el){
+    el.addEventListener("click",function(){ cur=el.getAttribute("data-f"); selId=null; renderAll(); });
+  });
+}
+
+/* ---------------- render message list ---------------- */
+var FSUB={inbox:"what's left in the inbox.",links:"the links, filed as mail.",works:"things that got made.",
+  dead:"mail that bounced. we kept it.",sent:"what you sent into the void.",trash:"deleted. not gone."};
+function renderList(){
+  $("#whereLbl").textContent = (CFG.folders.filter(function(f){return f.id===cur;})[0]||{}).name||"Inbox";
+  $("#foldSub").textContent = FSUB[cur]||"";
+  var host=$("#listHost"); var rows=folderMail(cur);
+  if(cur==="sent" && rows.length===0){
+    host.innerHTML='<div class="emptybox">no sent mail yet. hit <b>Compose</b> &mdash; it all goes to the daemon.</div>'; return;
+  }
+  if(rows.length===0){ host.innerHTML='<div class="emptybox">this folder is empty. somehow that feels right.</div>'; return; }
+  var h='<table class="msgs"><colgroup><col class="col-dot"><col class="col-from"><col><col class="col-date"><col class="col-size"></colgroup>'
+    +'<thead><tr><th class="col-dot">&nbsp;</th><th class="col-from">From</th><th>Subject</th><th class="col-date">Date</th><th class="col-size">Size</th></tr></thead><tbody>';
+  rows.forEach(function(m){
+    var ur=isUnread(m);
+    h+='<tr class="'+(ur?'unread ':'')+(m.id===selId?'sel':'')+'" data-id="'+m.id+'">'
+      +'<td class="col-dot"><span class="dot '+(ur?'':'read')+'"></span></td>'
+      +'<td class="col-from '+(m.daemon?'flag-daemon':'')+'">'+esc(m.from)+'</td>'
+      +'<td>'+esc(m.subj)+'</td>'
+      +'<td class="col-date">'+esc(m.date||"")+'</td>'
+      +'<td class="col-size">'+(m.size||1)+'k</td></tr>';
+  });
+  h+='</tbody></table>';
+  host.innerHTML=h;
+  Array.prototype.forEach.call(host.querySelectorAll("tr[data-id]"),function(tr){
+    tr.addEventListener("click",function(){ openMsg(tr.getAttribute("data-id")); });
+  });
+}
+
+/* ---------------- reading pane ---------------- */
+function bodyHTML(m){
+  var b=esc(m.body||"");
+  b=b.replace(/\[attn\]([\s\S]*?)\[\/attn\]/g,'<span class="attn">$1</span>');
+  // [openlabel]text[/openlabel] becomes the open-attachment control (rendered separately); strip here, keep label
+  var label="open";
+  b=b.replace(/\[openlabel\]([\s\S]*?)\[\/openlabel\]/g,function(_,t){label=t;return"";});
+  b=b.split("\n").map(function(p){
+    if(!p.trim())return"";
+    if(/^(---|<everyone>|Reason:)/.test(p)) return '<p class="quoted">'+p+'</p>';
+    return '<p>'+p+'</p>';
+  }).join("");
+  return {html:b,label:label};
+}
+function daemonFaceCanvas(){
+  // 1-bit bayer-dither MAILER-DAEMON imp face. static. drawn in-bounds => crop-safe.
+  var S=24, cv=ce("canvas"); cv.width=S; cv.height=S; cv.className="daemonface";
+  var x=cv.getContext("2d"); var img=x.createImageData(S,S); var d=img.data;
+  var bay=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+  function val(i,j){
+    var cx=11.5,cy=12,dx=i-cx,dy=j-cy, r=Math.sqrt(dx*dx+dy*dy);
+    var v=0.85 - r/15;                              // head mass
+    if(j<5) v-=0.5;                                 // horns gap at very top
+    if((i===6||i===7)&&j>=1&&j<=5) v=0.9;           // left horn
+    if((i===16||i===17)&&j>=1&&j<=5) v=0.9;         // right horn
+    if(j>=10&&j<=12 && (i>=7&&i<=9)) v=-1;          // left eye (dark hole)
+    if(j>=10&&j<=12 && (i>=14&&i<=16)) v=-1;        // right eye
+    if(j>=16&&j<=18 && i>=8&&i<=15) v=(i%2?0.9:0.2);// jagged teeth row
+    return v;
+  }
+  for(var j=0;j<S;j++)for(var i=0;i<S;i++){
+    var v=val(i,j), on = v*16 > bay[j%4][i%4];
+    var k=(j*S+i)*4;
+    var lit = v<=-0.9 ? false : on;
+    d[k]=lit?210:26; d[k+1]=lit?30:8; d[k+2]=lit?30:8; d[k+3]=255;  // oxblood on near-black
+  }
+  x.putImageData(img,0,0);
+  return cv;
+}
+function openMsg(id){
+  var m=allMail().filter(function(x){return x.id===id;})[0]; if(!m)return;
+  selId=id;
+  if(m.unread && !readSet[id]){ readSet[id]=true; saveRead(); }
+  var r=$("#reader"); var bb=bodyHTML(m);
+  var dead = (m.url==="#" || m.url==null && !m.daemon);
+  var canOpen = (typeof m.url==="string");
+  var openCtrl="";
+  if(canOpen){
+    if(m.url==="#"){
+      openCtrl='<a class="rd-open" href="#" data-dead="1">'+esc(bb.label)+' &raquo;</a>'
+        +'<span style="font:11px Tahoma;color:#8c1616;margin-left:8px">(attachment removed: TODO buyer link)</span>';
+    }else{
+      openCtrl='<a class="rd-open" href="'+esc(m.url)+'" target="_blank" rel="noopener">'+esc(bb.label)+' &raquo;</a>';
+    }
+  }else{
+    openCtrl='<span style="font:11px Tahoma;color:#6a6355">[ no attachment &mdash; this one just bounced ]</span>';
+  }
+  r.innerHTML='<div class="rdhd"><span class="subj">'+esc(m.subj)+'</span>'
+    +'<dl><dt>From:</dt><dd>'+esc(m.from)+(m.daemon?' <span class="flag-daemon">[postmaster]</span>':'')+'</dd>'
+    +'<dt>To:</dt><dd>x_nobody_x@coldmail.com</dd>'
+    +'<dt>Date:</dt><dd>'+esc(m.date||"unknown")+'</dd></dl></div>'
+    +'<div class="rdbody" id="rdbody">'+bb.html+'</div>'
+    +'<div class="rdactions">'+openCtrl
+    +'<span style="flex:1"></span>'
+    +(m.sys||m.folder==="sent"?'<button class="btn" id="rdDel">Delete</button>':'')
+    +'<button class="btn" id="rdReply">Reply</button></div>';
+  if(m.daemon){ var host=$("#rdbody"); host.insertBefore(daemonFaceCanvas(), host.firstChild); }
+  var del=$("#rdDel"); if(del) del.addEventListener("click",function(){ delMsg(id); });
+  $("#rdReply").addEventListener("click",openCompose);
+  var oc=r.querySelector(".rd-open[data-dead]");
+  if(oc) oc.addEventListener("click",function(e){ e.preventDefault(); bark(this,"this attachment was removed. the real link goes here. — TODO(buyer)"); });
+  renderFolders(); renderList();
+  ding();
+}
+function delMsg(id){
+  // seeded msgs: mark trashed in a session set; sent msgs: move folder to trash
+  var s=store.sent.filter(function(x){return x.id===id;})[0];
+  if(s){ s.folder="trash"; }
+  else { SEED.forEach(function(m){ if(m.id===id){ m._origFolder=m._origFolder||m.folder; m.folder="trash"; } }); }
+  save(); selId=null; $("#reader").innerHTML='<div class="emptybox">moved to Deleted. it&rsquo;s still in there. nothing really leaves.</div>';
+  renderAll();
+}
+function bark(el,msg){
+  var b=ce("div"); b.textContent=msg;
+  b.style.cssText="font:11px Tahoma;color:#8c1616;background:#fff3f3;border:1px solid #8c1616;padding:3px 6px;margin-top:6px;display:inline-block";
+  if(el.parentNode){ var old=el.parentNode.querySelector(".inlinebark"); if(old)old.remove(); b.className="inlinebark"; el.parentNode.appendChild(b);}  
+}
+
+/* ---------------- compose → daemon bounce ---------------- */
+function openCompose(){ $("#scrim").style.display="block"; $("#compose").style.display="block"; var f=$("#cFrom"); if(f)f.focus(); }
+function closeCompose(){ $("#scrim").style.display="none"; $("#compose").style.display="none"; }
+function daemonReply(name,subj){
+  var lines=[
+    "Your message to the void was received and will not be answered. This is automatic. Everything here is automatic now.",
+    "Delivery attempted. Recipient: gone. We filed your words in Dead Letters, where they are safe and useless.",
+    "Thank you for writing. The daemon reads every letter. The daemon replies to none. The daemon is very tired.",
+    "Returned to sender. Not because it failed — because there was no one left at the other end. We kept your copy."
+  ];
+  var i = Math.abs((name+subj).split("").reduce(function(a,c){return a+c.charCodeAt(0);},0)) % lines.length;
+  return "re: "+(subj||"(no subject)")+"\n\n"+lines[i]+"\n\n[attn]--- original message retained in Dead Letters ---[/attn]";
+}
+function sendCompose(){
+  var name=($("#cFrom").value||"").trim()||"anonymous";
+  var subj=($("#cSubj").value||"").trim()||"(no subject)";
+  var msg=($("#cMsg").value||"").trim();
+  if(!msg){ $("#cMsg").focus(); return; }
+  var t=new Date(); var ds=t.getFullYear()+"."+("0"+(t.getMonth()+1)).slice(-2)+"."+("0"+t.getDate()).slice(-2);
+  var sid="s"+Date.now();
+  // the thing YOU sent -> Sent folder
+  store.sent.push({id:sid,folder:"sent",from:name,subj:subj,date:ds,size:Math.max(1,Math.ceil(msg.length/120)),unread:false,url:null,body:msg});
+  // the daemon's bounce -> Dead Letters
+  store.sent.push({id:sid+"_d",folder:"dead",from:"MAILER-DAEMON",daemon:true,subj:"Returned: "+subj,date:ds,size:2,unread:true,url:null,body:daemonReply(name,subj)});
+  store.received++; save();
+  closeCompose();
+  $("#cFrom").value=""; $("#cSubj").value=""; $("#cMsg").value=""; $("#cCount").textContent="0";
+  cur="dead"; renderAll(); setOdo();
+  openMsg(sid+"_d");  // show the bounce immediately — the daemon always writes back
+}
+
+/* ---------------- furniture ---------------- */
+function setOdo(){ $("#odo").textContent=("0000000"+store.received).slice(-7); }
+function renderBadges(){
+  var host=$("#badges"); host.innerHTML="";
+  CFG.badges.forEach(function(b){
+    var d=ce("div"); d.className="badge"+(b.blink&&!rm?" blink":""); d.style.background=b.bg; d.style.color=b.fg;
+    d.textContent=b.t; d.title=b.t;
+    d.addEventListener("click",function(){
+      if(b.url&&b.url!=="#"){ window.open(b.url,"_blank","noopener"); }
+      else { d.textContent="[dead link — TODO buyer]"; setTimeout(function(){d.textContent=b.t;},1400); }
+    });
+    host.appendChild(d);
+  });
+}
+var ringIx=0;
+function showRing(){ $("#ringNow").textContent="» now entering: "+CFG.ring[((ringIx%CFG.ring.length)+CFG.ring.length)%CFG.ring.length]; }
+
+/* ---------------- audio ding (muted/opt-in) ---------------- */
+var AC=null, soundOn=false;
+function ding(){
+  if(!soundOn) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    var o=AC.createOscillator(), g=AC.createGain();
+    o.type="sine"; o.frequency.setValueAtTime(880,AC.currentTime);
+    o.frequency.setValueAtTime(1320,AC.currentTime+0.09);
+    g.gain.setValueAtTime(0.0001,AC.currentTime); g.gain.exponentialRampToValueAtTime(0.11,AC.currentTime+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+0.22);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+0.24);
+  }catch(e){}
+}
+
+/* ---------------- clock + ticker ---------------- */
+function tickClock(){ var t=new Date(); $("#clk").textContent=("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2); }
+function buildTicker(){
+  var txt=CFG.ticker.join("   \u2756   ");
+  if(rm){ var tk=$("#tick"); var span=ce("span"); span.textContent="  "+txt; tk.parentNode.replaceChild(span,tk); span.className="tick seg"; }
+  else { $("#tick").innerHTML=esc(txt); }
+}
+
+/* ---------------- render all ---------------- */
+function renderAll(){ renderFolders(); renderList();
+  if(selId){ /* keep selection if still visible */ var vis=folderMail(cur).some(function(m){return m.id===selId;}); if(!vis){ $("#reader").innerHTML='<div class="emptybox">pick a message. they&rsquo;re all still here.</div>'; } }
+  else { $("#reader").innerHTML='<div class="emptybox">pick a message. they&rsquo;re all still here.</div>'; }
+}
+
+/* ---------------- wire up ---------------- */
+function init(){
+  renderAll(); renderBadges(); setOdo(); showRing(); buildTicker(); tickClock();
+  setInterval(tickClock,20000);
+  $("#btnCompose").addEventListener("click",openCompose);
+  $("#cClose").addEventListener("click",closeCompose);
+  $("#cCancel").addEventListener("click",closeCompose);
+  $("#scrim").addEventListener("click",closeCompose);
+  $("#cSend").addEventListener("click",sendCompose);
+  $("#cMsg").addEventListener("input",function(){ $("#cCount").textContent=this.value.length; });
+  $("#ringPrev").addEventListener("click",function(){ringIx--;showRing();});
+  $("#ringNext").addEventListener("click",function(){ringIx++;showRing();});
+  $("#ringRand").addEventListener("click",function(){ringIx=Math.floor(Math.random()*CFG.ring.length);showRing();});
+  $("#toTop").addEventListener("click",function(e){e.preventDefault();window.scrollTo(0,0);});
+  $("#copyMail").addEventListener("click",function(){
+    var addr=CFG.mailAt+"@"+CFG.mailDot; var btn=this;
+    try{ navigator.clipboard.writeText(addr).then(function(){btn.textContent="copied!";setTimeout(function(){btn.textContent="copy address";},1200);})
+      .catch(function(){btn.textContent="(copy failed)";setTimeout(function(){btn.textContent="copy address";},1200);}); }
+    catch(e){ btn.textContent="(copy failed)"; setTimeout(function(){btn.textContent="copy address";},1200); }
+  });
+  $("#mailTxt").textContent=CFG.mailAt+" [at] "+CFG.mailDot.replace(".", " [dot] ");
+  // toolbar is cosmetic but shouldn't be dead
+  $("#tbReload").addEventListener("click",function(){ renderAll(); });
+  $("#tbBack").addEventListener("click",function(){ selId=null; renderAll(); });
+  $("#tbGo").addEventListener("click",function(){ cur="inbox"; selId=null; renderAll(); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeCompose(); });
+}
+
+/* ---------------- gate ---------------- */
+function openBox(withSound){
+  soundOn=!!withSound;
+  var g=$("#gate"); if(g) g.style.display="none";
+  $("#connLed").classList.remove("off"); // "connected" after entry
+  if(soundOn) ding();
+}
+$("#enterSound").addEventListener("click",function(){openBox(true);});
+$("#enterQuiet").addEventListener("click",function(){openBox(false);});
+// hard fallback: if nobody clicks, open quietly after a beat (and honor reduced motion instantly)
+if(rm){ setTimeout(function(){openBox(false);},0); }
+else { setTimeout(function(){ if($("#gate")&&$("#gate").style.display!=="none") openBox(false); },6000); }
+
+init();
+})();
+</script>
+</body>
+</html>
